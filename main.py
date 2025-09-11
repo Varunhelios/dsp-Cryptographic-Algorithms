@@ -13,6 +13,8 @@ from ciphers.vigenere import VigenereCipher
 from ciphers.otp import OneTimePadCipher
 from ciphers.feistel import FeistelBlockCipher
 from crypto.rsa import RSA
+from crypto.dh import DiffieHellman
+from crypto.ecc import ECC
 from stego.lsb_png import hide_text, extract_text
 
 
@@ -37,6 +39,8 @@ def menu() -> None:
         print("7. Simple Feistel Block Cipher")
         print("8. RSA (demo)")
         print("9. Steganography (PNG LSB)")
+        print("10. Diffie-Hellman (key exchange)")
+        print("11. ECC (ECDH/ECIES demo)")
         print("0. Exit")
         choice = input("Select an option: ")
         if choice == '1':
@@ -57,6 +61,10 @@ def menu() -> None:
             run_rsa()
         elif choice == '9':
             run_stego()
+        elif choice == '10':
+            run_dh()
+        elif choice == '11':
+            run_ecc()
         elif choice == '0':
             break
         else:
@@ -185,6 +193,50 @@ def run_rsa():
     p = rsa.decrypt(c)
     print("Cipher (int):", c)
     print("Decrypted:", p)
+    pause()
+
+
+def run_dh():
+    clear()
+    print("-- Diffie-Hellman Key Exchange --")
+    try:
+        bits = int(input("Safe prime size in bits (e.g., 256): ") or 256)
+    except Exception:
+        bits = 256
+    print("Generating parameters and keys... (this may take a moment)")
+    dh = DiffieHellman(bits=bits)
+    # Party A (this instance)
+    A_pub = dh.pub
+    # Party B
+    B_priv, B_pub = dh.generate_peer()
+    print("p:", dh.params.p)
+    print("g:", dh.params.g)
+    print("A public:", A_pub)
+    print("B public:", B_pub)
+    A_shared = dh.derive_shared(B_pub)
+    B_shared = dh.derive_shared(A_pub, B_priv)
+    print("Shared (A):", A_shared)
+    print("Shared (B):", B_shared)
+    print("Match:", A_shared == B_shared)
+    pause()
+
+
+def run_ecc():
+    clear()
+    print("-- ECC Demo (ECDH + simple ECIES) --")
+    ecc = ECC()
+    # Alice & Bob keypairs
+    a_priv, a_pub = ecc.generate_keypair()
+    b_priv, b_pub = ecc.generate_keypair()
+    # ECDH shared key check
+    a_key = ecc.ecdh(a_priv, b_pub)
+    b_key = ecc.ecdh(b_priv, a_pub)
+    print("ECDH match:", a_key == b_key)
+    msg = (input("Message to encrypt (default: Hello ECC): ") or "Hello ECC").encode("utf-8")
+    R, ct = ecc.enc(b_pub, msg)
+    pt = ecc.dec(b_priv, R, ct)
+    print("Cipher (hex):", ct.hex())
+    print("Decrypted:", pt.decode('utf-8', errors='replace'))
     pause()
 
 
