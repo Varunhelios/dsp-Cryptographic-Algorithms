@@ -12,9 +12,11 @@ from ciphers.hill import HillCipher
 from ciphers.vigenere import VigenereCipher
 from ciphers.otp import OneTimePadCipher
 from ciphers.feistel import FeistelBlockCipher
+from ciphers.des import DESEncryptor
 from crypto.rsa import RSA
 from crypto.dh import DiffieHellman
 from crypto.ecc import ECC
+from crypto.prng import LCG, BBS
 from stego.lsb_png import hide_text, extract_text
 
 
@@ -35,12 +37,15 @@ def menu() -> None:
         print("3. Playfair Cipher")
         print("4. Hill Cipher (2x2)")
         print("5. Vigenere Cipher")
-        print("6. One-Time Pad")
-        print("7. Simple Feistel Block Cipher")
-        print("8. RSA (demo)")
-        print("9. Steganography (PNG LSB)")
+        print("6. One-Time Pad (OTP)")
+        print("7. Block Cipher (Simple Feistel)")
+        print("8. Steganography (PNG LSB)")
+        print("9. Blum Blum Shub (BBS) Generator")
         print("10. Diffie-Hellman (key exchange)")
-        print("11. ECC (ECDH/ECIES demo)")
+        print("11. Linear Congruential Generator (LCG)")
+        print("12. Data Encryption Standard (DES)")
+        print("13. RSA (demo)")
+        print("14. Elliptic Curve Cryptography (ECC)")
         print("0. Exit")
         choice = input("Select an option: ")
         if choice == '1':
@@ -58,12 +63,18 @@ def menu() -> None:
         elif choice == '7':
             run_feistel()
         elif choice == '8':
-            run_rsa()
-        elif choice == '9':
             run_stego()
+        elif choice == '9':
+            run_bbs()
         elif choice == '10':
             run_dh()
         elif choice == '11':
+            run_lcg()
+        elif choice == '12':
+            run_des()
+        elif choice == '13':
+            run_rsa()
+        elif choice == '14':
             run_ecc()
         elif choice == '0':
             break
@@ -175,6 +186,22 @@ def run_feistel():
     pause()
 
 
+def run_des():
+    clear()
+    print("-- Data Encryption Standard (DES, educational) --")
+    key = (input("Key (8 chars, default '8bytekey'): ") or "8bytekey").encode('utf-8')
+    if len(key) != 8:
+        print("Key must be 8 bytes; truncating/padding with zeros for demo")
+        key = (key + b"\x00" * 8)[:8]
+    des = DESEncryptor(key)
+    pt = input("Plaintext: ") or "DES demo text"
+    ct = des.encrypt(pt)
+    dec = des.decrypt(ct)
+    print("Cipher (hex):", ct.hex())
+    print("Decrypted:", dec)
+    pause()
+
+
 def run_rsa():
     clear()
     print("-- RSA Demo --")
@@ -218,6 +245,47 @@ def run_dh():
     print("Shared (A):", A_shared)
     print("Shared (B):", B_shared)
     print("Match:", A_shared == B_shared)
+    pause()
+
+
+def run_lcg():
+    clear()
+    print("-- Linear Congruential Generator (LCG) --")
+    seed_in = input("Seed (int, default 12345): ")
+    try:
+        seed = int(seed_in) if seed_in.strip() else 12345
+    except Exception:
+        seed = 12345
+    lcg = LCG(seed=seed)
+    n_in = input("How many values to generate? (default 10): ")
+    try:
+        n = int(n_in) if n_in.strip() else 10
+    except Exception:
+        n = 10
+    seq = lcg.sequence(n)
+    print("First", n, "values:")
+    for i, v in enumerate(seq, 1):
+        print(f"{i:2d}: {v}")
+    print("First 16 bytes (hex):", lcg.random_bytes(16).hex())
+    pause()
+
+
+def run_bbs():
+    clear()
+    print("-- Blum Blum Shub (BBS) --")
+    bits_in = input("Modulus size in bits (default 64 for speed): ")
+    try:
+        bits = int(bits_in) if bits_in.strip() else 64
+    except Exception:
+        bits = 64
+    # Generate modulus N = p*q with p ≡ q ≡ 3 (mod 4)
+    p, q, N = BBS.generate_modulus(bits=bits)
+    g = BBS(N)
+    print("N = p*q:", N)
+    print("Generating 32 bytes...")
+    data = g.next_bytes(32)
+    print("Bytes (hex):", data.hex())
+    print("Next 32 bits:", format(g.next_bits(32), '032b'))
     pause()
 
 
